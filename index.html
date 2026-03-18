@@ -1,0 +1,1648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phantom Suite Docs — PhantomCrawl + PhantomClean</title>
+<meta name="description" content="Phantom Suite — PhantomCrawl + PhantomClean. A 4-layer web crawler and data cleaning pipeline. Scraped Cloudflare.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0c0c0e;
+    --bg2: #111114;
+    --bg3: #16161a;
+    --border: #1e1e24;
+    --border2: #2a2a32;
+    --green: #00e676;
+    --green-dim: #00b85c;
+    --green-faint: rgba(0,230,118,0.06);
+    --green-glow: rgba(0,230,118,0.15);
+    --text: #e2e2e8;
+    --text-dim: #6b6b7a;
+    --text-muted: #3a3a46;
+    --accent: #7c6af7;
+    --accent-dim: rgba(124,106,247,0.15);
+    --amber: #f59e0b;
+    --red: #f43f5e;
+    --code-bg: #13131a;
+    --sidebar-w: 260px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; overflow-x: hidden; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 15px;
+    line-height: 1.7;
+    overflow-x: hidden;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+  /* ── Top bar ── */
+  .topbar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 56px;
+    background: rgba(12,12,14,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    gap: 16px;
+    z-index: 100;
+  }
+
+  .topbar-logo {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--green);
+    letter-spacing: 0.08em;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .topbar-logo::before {
+    content: '';
+    display: block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 10px var(--green);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  .topbar-version {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+
+  .topbar-links {
+    margin-left: auto;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .topbar-link {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    text-decoration: none;
+    padding: 6px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .topbar-link:hover { color: var(--text); border-color: var(--border2); }
+  .topbar-link.gh { border-color: rgba(255,255,255,0.1); }
+  .topbar-link.release { background: var(--green-faint); border-color: rgba(0,230,118,0.2); color: var(--green); }
+  .topbar-link.release:hover { background: var(--green-glow); }
+
+  /* ── Layout ── */
+  .layout {
+    display: flex;
+    padding-top: 56px;
+    min-height: 100vh;
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    width: var(--sidebar-w);
+    position: fixed;
+    top: 56px;
+    left: 0;
+    bottom: 0;
+    overflow-y: auto;
+    border-right: 1px solid var(--border);
+    background: var(--bg2);
+    padding: 24px 0;
+  }
+
+  .sidebar-section {
+    padding: 0 16px;
+    margin-bottom: 24px;
+  }
+
+  .sidebar-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding: 0 8px;
+    margin-bottom: 6px;
+  }
+
+  .sidebar-link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 8px;
+    border-radius: 6px;
+    font-size: 13px;
+    color: var(--text-dim);
+    text-decoration: none;
+    transition: all 0.15s;
+    font-weight: 400;
+  }
+
+  .sidebar-link:hover { color: var(--text); background: var(--bg3); }
+  .sidebar-link.active { color: var(--green); background: var(--green-faint); }
+  .sidebar-link .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--text-muted); flex-shrink: 0; transition: background 0.15s; }
+  .sidebar-link.active .dot { background: var(--green); box-shadow: 0 0 6px var(--green); }
+
+  /* ── Main content ── */
+  .main {
+    margin-left: var(--sidebar-w);
+    flex: 1;
+    max-width: 800px;
+    padding: 56px 64px 120px;
+  }
+
+  /* ── Section ── */
+  .doc-section {
+    margin-bottom: 72px;
+    scroll-margin-top: 80px;
+  }
+
+  .section-eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--green);
+    margin-bottom: 8px;
+  }
+
+  h1 {
+    font-size: 36px;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    margin-bottom: 16px;
+  }
+
+  h2 {
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: -0.01em;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  h3 {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 10px;
+    margin-top: 28px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  p { color: rgba(226,226,232,0.65); margin-bottom: 16px; }
+
+  a { color: var(--green); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* ── Hero banner ── */
+  .hero-banner {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 32px 36px;
+    margin-bottom: 48px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero-banner::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 200px; height: 200px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0,230,118,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .hero-banner h1 { margin-bottom: 12px; }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--green);
+    background: var(--green-faint);
+    border: 1px solid rgba(0,230,118,0.2);
+    border-radius: 20px;
+    padding: 4px 12px;
+    margin-bottom: 16px;
+  }
+
+  .hero-proof {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--amber);
+    background: rgba(245,158,11,0.06);
+    border: 1px solid rgba(245,158,11,0.2);
+    border-radius: 6px;
+    padding: 6px 12px;
+    margin-top: 12px;
+    text-decoration: none;
+    transition: all 0.2s;
+  }
+
+  .hero-proof:hover { background: rgba(245,158,11,0.1); text-decoration: none; }
+
+  /* ── Code blocks ── */
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px 24px;
+    overflow-x: auto;
+    margin: 16px 0 24px;
+    position: relative;
+  }
+
+  code {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    line-height: 1.8;
+    color: var(--text);
+  }
+
+  p code, li code {
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+    color: rgba(226,226,232,0.85);
+  }
+
+  .code-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--text-muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  /* Syntax colors */
+  .c-key { color: #7dd3fc; }
+  .c-str { color: #86efac; }
+  .c-num { color: #fda4af; }
+  .c-bool { color: #c4b5fd; }
+  .c-comment { color: var(--text-dim); font-style: italic; }
+  .c-cmd { color: var(--green); }
+  .c-dim { color: var(--text-dim); }
+  .c-success { color: var(--green); }
+  .c-label { color: rgba(226,226,232,0.7); }
+
+  /* ── Layer cards ── */
+  .layers-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 20px 0;
+  }
+
+  .layer-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px;
+    display: grid;
+    grid-template-columns: 80px 1fr;
+    gap: 16px;
+    align-items: start;
+    transition: border-color 0.2s;
+  }
+
+  .layer-card:hover { border-color: var(--border2); }
+  .layer-card.layer1 { border-left: 3px solid var(--green); }
+  .layer-card.layer2 { border-left: 3px solid #38bdf8; }
+  .layer-card.layer25 { border-left: 3px solid var(--accent); }
+  .layer-card.layer3 { border-left: 3px solid var(--amber); }
+
+  .layer-badge {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 6px;
+    text-align: center;
+    display: inline-block;
+  }
+
+  .layer-badge.l1 { background: rgba(0,230,118,0.1); color: var(--green); border: 1px solid rgba(0,230,118,0.2); }
+  .layer-badge.l2 { background: rgba(56,189,248,0.1); color: #38bdf8; border: 1px solid rgba(56,189,248,0.2); }
+  .layer-badge.l25 { background: var(--accent-dim); color: #a78bfa; border: 1px solid rgba(124,106,247,0.3); }
+  .layer-badge.l3 { background: rgba(245,158,11,0.1); color: var(--amber); border: 1px solid rgba(245,158,11,0.2); }
+
+  .layer-name { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .layer-desc { font-size: 13px; color: var(--text-dim); line-height: 1.6; margin: 0; }
+  .layer-detail { font-size: 12px; color: var(--text-muted); margin-top: 6px; font-family: 'IBM Plex Mono', monospace; }
+
+  /* ── Config table ── */
+  .table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    margin: 16px 0 24px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+
+  .config-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    min-width: 520px;
+  }
+
+  .config-table th {
+    text-align: left;
+    padding: 10px 14px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .config-table td {
+    padding: 12px 14px;
+    border-bottom: 1px solid rgba(30,30,36,0.6);
+    vertical-align: top;
+  }
+
+  .config-table tr:hover td { background: var(--bg2); }
+
+  .config-table td:first-child {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: #7dd3fc;
+    white-space: nowrap;
+  }
+
+  .config-table td:nth-child(2) {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: #fda4af;
+  }
+
+  .config-table td:nth-child(3) { color: var(--text-dim); font-size: 13px; }
+
+  /* ── Callout boxes ── */
+  .callout {
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin: 16px 0;
+    font-size: 13px;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    line-height: 1.6;
+  }
+
+  .callout-icon { font-size: 15px; flex-shrink: 0; margin-top: 1px; }
+  .callout p { margin: 0; }
+
+  .callout.info { background: rgba(56,189,248,0.06); border: 1px solid rgba(56,189,248,0.15); color: rgba(56,189,248,0.85); }
+  .callout.tip { background: var(--green-faint); border: 1px solid rgba(0,230,118,0.15); color: rgba(0,230,118,0.85); }
+  .callout.warning { background: rgba(245,158,11,0.06); border: 1px solid rgba(245,158,11,0.18); color: rgba(245,158,11,0.85); }
+
+  /* ── Command cards ── */
+  .cmd-grid { display: flex; flex-direction: column; gap: 10px; margin: 16px 0; }
+
+  .cmd-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 18px;
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+  }
+
+  .cmd-name {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--green);
+    min-width: 160px;
+    flex-shrink: 0;
+  }
+
+  .cmd-desc { font-size: 13px; color: var(--text-dim); }
+
+  /* ── Platform download cards ── */
+  .platform-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 16px 0;
+  }
+
+  .platform-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    transition: all 0.2s;
+    color: var(--text);
+  }
+
+  .platform-card:hover { border-color: var(--green-dim); background: var(--green-faint); text-decoration: none; color: var(--text); }
+
+  .platform-icon { font-size: 20px; flex-shrink: 0; }
+  .platform-name { font-weight: 500; font-size: 13px; }
+  .platform-file { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--text-dim); }
+  .platform-arrow { margin-left: auto; color: var(--text-muted); font-size: 14px; transition: transform 0.2s; }
+  .platform-card:hover .platform-arrow { transform: translateX(3px); color: var(--green); }
+
+  /* ── Step list ── */
+  .steps { display: flex; flex-direction: column; gap: 16px; margin: 16px 0; }
+
+  .step {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+  }
+
+  .step-num {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: var(--green-faint);
+    border: 1px solid rgba(0,230,118,0.2);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--green);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .step-body { flex: 1; }
+  .step-title { font-weight: 600; color: var(--text); margin-bottom: 6px; font-size: 14px; }
+  .step-body p { margin: 0; font-size: 13px; }
+
+  /* ── Divider ── */
+  hr { border: none; border-top: 1px solid var(--border); margin: 40px 0; }
+
+  /* ── Footer ── */
+  .doc-footer {
+    margin-left: var(--sidebar-w);
+    border-top: 1px solid var(--border);
+    padding: 32px 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .doc-footer p { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--text-muted); margin: 0; }
+
+  /* ── Mobile ── */
+  .mobile-menu-btn {
+    display: none;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    padding: 6px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 16px;
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 900px) {
+    .sidebar { transform: translateX(-100%); transition: transform 0.3s; z-index: 99; }
+    .sidebar.open { transform: translateX(0); }
+    .main { margin-left: 0; padding: 32px 24px 80px; max-width: 100%; }
+    .doc-footer { margin-left: 0; padding: 24px; }
+    .mobile-menu-btn { display: block; }
+    .platform-grid { grid-template-columns: 1fr; }
+    .layout { display: block; }
+  }
+
+  @media (max-width: 600px) {
+    .topbar-links { display: none; }
+    .main { padding: 24px 16px 80px; }
+    h1 { font-size: 26px; }
+    .hero-banner { padding: 20px; }
+    .layer-card { grid-template-columns: 1fr; }
+    pre { padding: 14px 16px; }
+    pre code { font-size: 12px; }
+  }
+
+  /* ── Cmd grid ── */
+  .cmd-grid { display: flex; flex-direction: column; gap: 10px; margin: 16px 0; }
+  .cmd-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 14px 18px; display: flex; flex-direction: column; gap: 6px; }
+  .cmd-name { font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: var(--green); font-weight: 600; }
+  .cmd-desc { font-size: 13px; color: var(--text-dim); }
+
+</style>
+</head>
+<body>
+
+<!-- Top bar -->
+<header class="topbar">
+  <a href="#" class="topbar-logo">Phantom Suite</a>
+  <span class="topbar-version">v1.0.0</span>
+  <div class="topbar-links">
+    <a href="https://github.com/var-raphael/PhantomCrawl" target="_blank" class="topbar-link gh">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
+      GitHub
+    </a>
+    <a href="https://github.com/var-raphael/PhantomCrawl/releases" target="_blank" class="topbar-link release">
+      ↓ Download
+    </a>
+  </div>
+  <button class="mobile-menu-btn" onclick="toggleSidebar()">☰</button>
+</header>
+
+<div class="layout">
+
+  <!-- Sidebar -->
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Introduction</div>
+      <a href="#what-is" class="sidebar-link active" onclick="setActive(this)"><span class="dot"></span>What is PhantomCrawl</a>
+      <a href="#how-it-works" class="sidebar-link" onclick="setActive(this)"><span class="dot"></span>How it works</a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Getting Started</div>
+      <a href="#installation" class="sidebar-link" onclick="setActive(this)"><span class="dot"></span>Installation</a>
+      <a href="#quickstart" class="sidebar-link" onclick="setActive(this)"><span class="dot"></span>Quickstart</a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Configuration</div>
+      <a href="#crawl-settings" class="sidebar-link" onclick="setActive(this)"><span class="dot"></span>Crawl Settings</a>
+      <a href="#scrape-options" class="sidebar-link" onclick="setActive(this)"><span class="dot"></span>Scrape Options</a>
+      <a href="#ai-cleaning" class="sidebar-link" onclick="setActive(this)"><span class="dot"></span>AI Cleaning</a>
+      <a href="#proxy" class="sidebar-link" onclick="setActive(this)"><span class="dot"></span>Proxy Setup</a>
+      <a href="#layer3" class="sidebar-link" onclick="setActive(this)"><span class="dot"></span>Layer 3 Browser</a>
+      <a href="#env" class="sidebar-link" onclick="setActive(this)"><span class="dot"></span>Environment Variables</a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Reference</div>
+      <a href="#commands" class="sidebar-link" onclick="setActive(this)"><span class="dot"></span>Commands</a>
+      <a href="#output" class="sidebar-link" onclick="setActive(this)"><span class="dot"></span>Output Format</a>
+      <a href="#contributing" class="sidebar-link" onclick="setActive(this)"><span class="dot"></span>Contributing</a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label" style="color:var(--accent)">PhantomClean</div>
+      <a href="#phantomclean" class="sidebar-link" onclick="setActive(this)"><span class="dot"></span>What is PhantomClean</a>
+      <a href="#clean-install" class="sidebar-link" onclick="setActive(this)"><span class="dot"></span>Installation</a>
+      <a href="#clean-input" class="sidebar-link" onclick="setActive(this)"><span class="dot"></span>Input Format</a>
+      <a href="#clean-config" class="sidebar-link" onclick="setActive(this)"><span class="dot"></span>Configuration</a>
+      <a href="#clean-pipeline" class="sidebar-link" onclick="setActive(this)"><span class="dot"></span>Cleaning Pipeline</a>
+      <a href="#clean-ai" class="sidebar-link" onclick="setActive(this)"><span class="dot"></span>AI Cascade</a>
+      <a href="#clean-commands" class="sidebar-link" onclick="setActive(this)"><span class="dot"></span>Commands</a>
+      <a href="#clean-output" class="sidebar-link" onclick="setActive(this)"><span class="dot"></span>Output Format</a>
+      <a href="#combined" class="sidebar-link" onclick="setActive(this)"><span class="dot"></span>Combined Pipeline</a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Links</div>
+      <a href="https://github.com/var-raphael/PhantomCrawl" target="_blank" class="sidebar-link"><span class="dot"></span>PhantomCrawl GitHub</a>
+      <a href="https://github.com/var-raphael/PhantomClean" target="_blank" class="sidebar-link"><span class="dot"></span>PhantomClean GitHub</a>
+      <a href="https://github.com/var-raphael/PhantomCrawl/releases" target="_blank" class="sidebar-link"><span class="dot"></span>Download Binaries</a>
+    </div>
+  </nav>
+
+  <!-- Main -->
+  <main class="main">
+
+    <!-- Hero -->
+    <div class="hero-banner" id="what-is">
+      <span class="hero-badge">
+        <span style="width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:pulse 2s infinite"></span>
+        Open Source · v1.0.0 · BSL License
+      </span>
+      <h1>PhantomCrawl</h1>
+      <p style="font-size:16px;color:rgba(226,226,232,0.7);margin-bottom:8px;">A 4-layer web crawler with TLS fingerprinting, AI content cleaning, and anti-bot evasion. Built in Go. Ships as a single binary.</p>
+      <a href="https://github.com/var-raphael/PhantomCrawl/tree/main/scraped_data_real_samples" target="_blank" class="hero-proof">
+        ⚡ Proof: Scraped Cloudflare.com - a site protected by Cloudflare - at depth 1, 100+ pages, zero blocks. View the data →
+      </a>
+    </div>
+
+    <!-- What is PhantomCrawl -->
+    <div class="doc-section">
+      <p>PhantomCrawl is a command-line web crawler for developers who need to extract data from the real web - not just simple static pages. Most scrapers break the moment they hit a site with anti-bot protection. PhantomCrawl does not.</p>
+      <p>It works by trying the fastest, cheapest method first and only escalating to more powerful techniques when necessary. This means it is fast on simple sites and capable on protected ones - all automatically.</p>
+
+      <div class="callout tip">
+        <span class="callout-icon">✦</span>
+        <p>PhantomCrawl is self-hosted and free for personal use. You bring your own AI keys (Groq is free). No subscriptions, no per-request charges, no vendor lock-in.</p>
+      </div>
+    </div>
+
+    <hr>
+
+    <!-- How it works -->
+    <div class="doc-section" id="how-it-works">
+      <div class="section-eyebrow">Architecture</div>
+      <h2>How it works</h2>
+      <p>PhantomCrawl uses a 4-layer escalation engine. Every URL starts at Layer 1 and only moves to the next layer if the current one fails or returns no meaningful content. Most of the internet never leaves Layer 1.</p>
+
+      <div class="layers-grid">
+        <div class="layer-card layer1">
+          <div>
+            <span class="layer-badge l1">Layer 1</span>
+          </div>
+          <div>
+            <div class="layer-name">Direct HTTP + TLS Fingerprinting</div>
+            <p class="layer-desc">Makes a direct HTTP request but disguises itself at the TCP level using <strong>utls HelloChrome_120</strong> - the same TLS fingerprint as a real Chrome browser. Most anti-bot systems (including Cloudflare) identify bots by their TLS handshake. PhantomCrawl's handshake is indistinguishable from a real user.</p>
+            <div class="layer-detail">Covers ~90% of the web. SSR, static sites, Next.js, WordPress, etc.</div>
+          </div>
+        </div>
+
+        <div class="layer-card layer2">
+          <div>
+            <span class="layer-badge l2">Layer 2</span>
+          </div>
+          <div>
+            <div class="layer-name">Network Hijacking</div>
+            <p class="layer-desc">If Layer 1 returns HTML but the content is not useful, Layer 2 inspects the HTML for embedded data. It looks for <code>window.__NEXT_DATA__</code>, <code>window.__INITIAL_STATE__</code>, <code>window.__NUXT__</code>, JSON-LD structured data, and API endpoint patterns. Many modern SPAs ship their data pre-embedded in the HTML even before JavaScript runs - Layer 2 extracts it directly.</p>
+            <div class="layer-detail">Covers Next.js SPAs, Nuxt apps, and sites with embedded JSON blobs.</div>
+          </div>
+        </div>
+
+        <div class="layer-card layer25">
+          <div>
+            <span class="layer-badge l25">Layer 2.5</span>
+          </div>
+          <div>
+            <div class="layer-name">XHR/Fetch Interception</div>
+            <p class="layer-desc">This is what makes PhantomCrawl unique. Instead of scraping the rendered HTML from a headless browser, Layer 2.5 intercepts the actual API responses the browser receives during page load - the raw JSON from XHR and fetch calls. The result is clean structured data with no boilerplate, no parsing noise, and no need to extract anything. This only fires when a browser client (Browserless or go-rod) is available.</p>
+            <div class="layer-detail">Unique to PhantomCrawl. Gets the data before it becomes HTML.</div>
+          </div>
+        </div>
+
+        <div class="layer-card layer3">
+          <div>
+            <span class="layer-badge l3">Layer 3</span>
+          </div>
+          <div>
+            <div class="layer-name">Full Headless Browser</div>
+            <p class="layer-desc">The last resort. PhantomCrawl launches a real browser (go-rod if Chrome is installed locally, or Browserless via API) and fully renders the page - executing JavaScript, handling SPAs, waiting for dynamic content to load. Slower and more expensive, but handles anything. go-rod is detected automatically if Chrome is installed on the machine.</p>
+            <div class="layer-detail">Handles complex SPAs where all three previous layers fail.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout info">
+        <span class="callout-icon">ℹ</span>
+        <p>The escalation is automatic. You do not need to configure which layer to use. PhantomCrawl decides based on what each site returns.</p>
+      </div>
+    </div>
+
+    <hr>
+
+    <!-- Installation -->
+    <div class="doc-section" id="installation">
+      <div class="section-eyebrow">Getting Started</div>
+      <h2>Installation</h2>
+      <p>PhantomCrawl ships as a pre-built binary. No Go installation required. Download the binary for your platform and move it to your PATH.</p>
+
+      <div class="platform-grid">
+        <a href="https://github.com/var-raphael/PhantomCrawl/releases/latest/download/phantomcrawl-linux-amd64" class="platform-card">
+          <span class="platform-icon">🐧</span>
+          <div>
+            <div class="platform-name">Linux (64-bit)</div>
+            <div class="platform-file">phantomcrawl-linux-amd64</div>
+          </div>
+          <span class="platform-arrow">↓</span>
+        </a>
+        <a href="https://github.com/var-raphael/PhantomCrawl/releases/latest/download/phantomcrawl-linux-arm64" class="platform-card">
+          <span class="platform-icon">📱</span>
+          <div>
+            <div class="platform-name">Linux ARM / Termux</div>
+            <div class="platform-file">phantomcrawl-linux-arm64</div>
+          </div>
+          <span class="platform-arrow">↓</span>
+        </a>
+        <a href="https://github.com/var-raphael/PhantomCrawl/releases/latest/download/phantomcrawl-darwin-arm64" class="platform-card">
+          <span class="platform-icon">🍎</span>
+          <div>
+            <div class="platform-name">macOS Apple Silicon</div>
+            <div class="platform-file">phantomcrawl-darwin-arm64</div>
+          </div>
+          <span class="platform-arrow">↓</span>
+        </a>
+        <a href="https://github.com/var-raphael/PhantomCrawl/releases/latest/download/phantomcrawl-darwin-amd64" class="platform-card">
+          <span class="platform-icon">🍎</span>
+          <div>
+            <div class="platform-name">macOS Intel</div>
+            <div class="platform-file">phantomcrawl-darwin-amd64</div>
+          </div>
+          <span class="platform-arrow">↓</span>
+        </a>
+        <a href="https://github.com/var-raphael/PhantomCrawl/releases/latest/download/phantomcrawl-windows-amd64.exe" class="platform-card">
+          <span class="platform-icon">🪟</span>
+          <div>
+            <div class="platform-name">Windows (64-bit)</div>
+            <div class="platform-file">phantomcrawl-windows-amd64.exe</div>
+          </div>
+          <span class="platform-arrow">↓</span>
+        </a>
+      </div>
+
+      <h3>Linux / macOS / Termux</h3>
+      <div class="code-label">terminal</div>
+      <pre><code><span class="c-comment"># Linux</span>
+<span class="c-cmd">chmod +x</span> phantomcrawl-linux-amd64
+<span class="c-cmd">sudo mv</span> phantomcrawl-linux-amd64 /usr/local/bin/phantomcrawl
+
+<span class="c-comment"># Termux (Android)</span>
+<span class="c-cmd">chmod +x</span> phantomcrawl-linux-arm64
+<span class="c-cmd">mv</span> phantomcrawl-linux-arm64 $PREFIX/bin/phantomcrawl
+
+<span class="c-comment"># macOS</span>
+<span class="c-cmd">chmod +x</span> phantomcrawl-darwin-arm64
+<span class="c-cmd">sudo mv</span> phantomcrawl-darwin-arm64 /usr/local/bin/phantomcrawl</code></pre>
+
+      <h3>Build from source</h3>
+      <p>Requires Go 1.21+</p>
+      <div class="code-label">terminal</div>
+      <pre><code><span class="c-cmd">git clone</span> https://github.com/var-raphael/PhantomCrawl.git
+<span class="c-cmd">cd</span> PhantomCrawl
+<span class="c-cmd">go build</span> -ldflags="-s -w" -o phantomcrawl .</code></pre>
+    </div>
+
+    <hr>
+
+    <!-- Quickstart -->
+    <div class="doc-section" id="quickstart">
+      <div class="section-eyebrow">Getting Started</div>
+      <h2>Quickstart</h2>
+      <p>Get your first crawl running in under 2 minutes.</p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <div class="step-title">Generate your config</div>
+            <p>Creates a <code>crawl.json</code> template and a blank <code>urls.txt</code> in the current directory.</p>
+            <pre><code><span class="c-cmd">phantomcrawl init</span></code></pre>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <div class="step-title">Add your URLs</div>
+            <p>Open <code>urls.txt</code> and add one URL per line.</p>
+            <pre><code>https://example.com
+https://news.ycombinator.com
+https://cloudflare.com</code></pre>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <div class="step-title">Start crawling</div>
+            <pre><code><span class="c-cmd">phantomcrawl start</span></code></pre>
+            <p style="margin-top:8px;">Output is saved to <code>~/phantomcrawl/scraped/</code> by default.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout tip">
+        <span class="callout-icon">✦</span>
+        <p>Prefer a visual interface? Open <code>ui.html</code> (included in the repo) in any browser to generate your <code>crawl.json</code> and <code>urls.txt</code> without touching the terminal.</p>
+      </div>
+    </div>
+
+    <hr>
+
+    <!-- Crawl settings -->
+    <div class="doc-section" id="crawl-settings">
+      <div class="section-eyebrow">Configuration</div>
+      <h2>Crawl Settings</h2>
+      <p>All configuration lives in <code>crawl.json</code> in your working directory. Here is a full example with every field:</p>
+
+      <div class="code-label">crawl.json</div>
+      <pre><code>{
+  <span class="c-key">"urls_file"</span>: <span class="c-str">"./urls.txt"</span>,
+  <span class="c-key">"batch_size"</span>: <span class="c-num">3</span>,
+  <span class="c-key">"throttle"</span>: <span class="c-num">5</span>,
+  <span class="c-key">"depth"</span>: <span class="c-num">0</span>,
+  <span class="c-key">"depth_limit"</span>: <span class="c-num">10</span>,
+  <span class="c-key">"stay_on_domain"</span>: <span class="c-bool">true</span>,
+  <span class="c-key">"output"</span>: <span class="c-str">"~/phantomcrawl/scraped"</span>,
+  <span class="c-key">"retry"</span>: {
+    <span class="c-key">"max_attempts"</span>: <span class="c-num">3</span>,
+    <span class="c-key">"backoff"</span>: <span class="c-str">"exponential"</span>,
+    <span class="c-key">"respect_retry_after"</span>: <span class="c-bool">true</span>
+  }
+}</code></pre>
+
+      <div class="table-wrap"><table class="config-table">
+        <thead>
+          <tr><th>Field</th><th>Type</th><th>Description</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>urls_file</td><td>string</td><td>Path to your URLs file. One URL per line. Lines starting with <code>#</code> are ignored.</td></tr>
+          <tr><td>batch_size</td><td>number</td><td>How many URLs to crawl concurrently per batch. Keep this low (2-5) to avoid triggering rate limits.</td></tr>
+          <tr><td>throttle</td><td>number</td><td>Seconds to wait between batches. A random jitter is applied so timing is never predictable.</td></tr>
+          <tr><td>depth</td><td>number</td><td>How deep to follow links from seed URLs. <code>0</code> means only scrape the seed URLs themselves. <code>1</code> means follow links one level deep.</td></tr>
+          <tr><td>depth_limit</td><td>number</td><td>Maximum number of child links to follow per parent URL. <code>0</code> means unlimited. Useful when a site has thousands of links on its homepage.</td></tr>
+          <tr><td>stay_on_domain</td><td>bool</td><td>When following links at depth, only follow links that stay within the seed URL's domain. Prevents crawling the entire internet.</td></tr>
+          <tr><td>output</td><td>string</td><td>Directory where scraped data is saved. Supports <code>~</code> for home directory.</td></tr>
+          <tr><td>retry.max_attempts</td><td>number</td><td>How many times to retry a failed request before giving up.</td></tr>
+          <tr><td>retry.backoff</td><td>string</td><td><code>"exponential"</code> doubles the wait time between each retry. Reduces hammering on rate-limited sites.</td></tr>
+          <tr><td>retry.respect_retry_after</td><td>bool</td><td>When a server returns a <code>Retry-After</code> header, wait that long before retrying.</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <hr>
+
+    <!-- Scrape options -->
+    <div class="doc-section" id="scrape-options">
+      <div class="section-eyebrow">Configuration</div>
+      <h2>Scrape Options</h2>
+      <p>Control what data is extracted from each page.</p>
+
+      <div class="code-label">crawl.json</div>
+      <pre><code><span class="c-key">"scrape"</span>: {
+  <span class="c-key">"text"</span>: <span class="c-bool">true</span>,        <span class="c-comment">// Extract visible text content</span>
+  <span class="c-key">"links"</span>: <span class="c-bool">true</span>,       <span class="c-comment">// Extract all hyperlinks (resolved to absolute URLs)</span>
+  <span class="c-key">"images"</span>: <span class="c-str">"links_only"</span>, <span class="c-comment">// Extract image URLs</span>
+  <span class="c-key">"videos"</span>: <span class="c-str">"links_only"</span>, <span class="c-comment">// Extract video/iframe URLs</span>
+  <span class="c-key">"documents"</span>: <span class="c-str">"links_only"</span>, <span class="c-comment">// Extract PDF, DOC, XLS links</span>
+  <span class="c-key">"emails"</span>: <span class="c-bool">false</span>,     <span class="c-comment">// Extract email addresses</span>
+  <span class="c-key">"phone_numbers"</span>: <span class="c-bool">false</span>, <span class="c-comment">// Extract phone numbers</span>
+  <span class="c-key">"metadata"</span>: <span class="c-bool">true</span>     <span class="c-comment">// Extract meta tags (title, description, OG, Twitter)</span>
+}</code></pre>
+
+      <p>All extracted links are automatically resolved to absolute URLs. A relative link like <code>/about</code> on <code>https://example.com</code> becomes <code>https://example.com/about</code>.</p>
+    </div>
+
+    <hr>
+
+    <!-- AI Cleaning -->
+    <div class="doc-section" id="ai-cleaning">
+      <div class="section-eyebrow">Configuration</div>
+      <h2>AI Cleaning</h2>
+      <p>Raw HTML is noisy - navigation menus, cookie banners, footers, ads. AI cleaning strips all of that and extracts only the meaningful content. PhantomCrawl supports <strong>Groq</strong> (free tier) and <strong>OpenAI</strong>.</p>
+
+      <h3>Setup with Groq (recommended, free)</h3>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <div class="step-title">Create a free Groq account</div>
+            <p>Go to <a href="https://console.groq.com" target="_blank">console.groq.com</a> and sign up. Free tier gives you 100,000 tokens per day.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <div class="step-title">Create a .env file</div>
+            <p>In the same directory as your <code>crawl.json</code>, create a <code>.env</code> file:</p>
+            <div class="code-label">.env</div>
+            <pre><code>GROQ_KEY_1=gsk_your_key_here
+GROQ_KEY_2=gsk_another_key_here</code></pre>
+            <p>Multiple keys from different accounts are rotated automatically to maximize your daily quota.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <div class="step-title">Configure crawl.json</div>
+            <div class="code-label">crawl.json</div>
+            <pre><code><span class="c-key">"ai"</span>: {
+  <span class="c-key">"enabled"</span>: <span class="c-bool">true</span>,
+  <span class="c-key">"save_raw"</span>: <span class="c-bool">true</span>,
+  <span class="c-key">"save_cleaned"</span>: <span class="c-bool">true</span>,
+  <span class="c-key">"max_concurrent_cleans"</span>: <span class="c-num">1</span>,
+  <span class="c-key">"model"</span>: <span class="c-str">"llama-3.3-70b-versatile"</span>,
+  <span class="c-key">"provider"</span>: <span class="c-str">"groq"</span>,
+  <span class="c-key">"key_rotation"</span>: <span class="c-str">"random"</span>,
+  <span class="c-key">"keys"</span>: [<span class="c-str">"$GROQ_KEY_1"</span>, <span class="c-str">"$GROQ_KEY_2"</span>],
+  <span class="c-key">"prompt"</span>: <span class="c-str">"You are a web content extractor..."</span>
+}</code></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout warning">
+        <span class="callout-icon">⚠</span>
+        <p>Groq's free tier has a daily token limit (100k TPD per account). If you hit it mid-crawl, PhantomCrawl will show which URLs are pending and automatically resume when you run it again - no data is lost.</p>
+      </div>
+
+      <h3>AI config fields</h3>
+      <div class="table-wrap"><table class="config-table">
+        <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>enabled</td><td>bool</td><td>Turn AI cleaning on or off. Raw data is always saved regardless of this setting.</td></tr>
+          <tr><td>save_raw</td><td>bool</td><td>Save the full raw HTML in <code>raw.json</code>. Useful for debugging or reprocessing later.</td></tr>
+          <tr><td>save_cleaned</td><td>bool</td><td>Save the AI-cleaned text in <code>cleaned.json</code>.</td></tr>
+          <tr><td>max_concurrent_cleans</td><td>number</td><td>How many URLs to AI-clean at the same time. Keep at <code>1</code> on free tier to avoid rate limits.</td></tr>
+          <tr><td>model</td><td>string</td><td>The LLM model to use. For Groq: <code>llama-3.3-70b-versatile</code>. For OpenAI: <code>gpt-4o-mini</code>.</td></tr>
+          <tr><td>provider</td><td>string</td><td><code>"groq"</code> or <code>"openai"</code>.</td></tr>
+          <tr><td>key_rotation</td><td>string</td><td><code>"random"</code> picks a key randomly. <code>"round-robin"</code> cycles through keys in order.</td></tr>
+          <tr><td>keys</td><td>array</td><td>List of API keys. Use <code>$VAR_NAME</code> to reference your <code>.env</code> file.</td></tr>
+          <tr><td>prompt</td><td>string</td><td>The instruction sent to the LLM. Customize this to extract specific types of content.</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <hr>
+
+    <!-- Proxy -->
+    <div class="doc-section" id="proxy">
+      <div class="section-eyebrow">Configuration</div>
+      <h2>Proxy Setup</h2>
+      <p>Route requests through proxies to avoid IP bans on large crawls. Proxies are tunneled at the TCP level - traffic goes through the proxy before the TLS handshake, making it look like the request originated from the proxy's IP.</p>
+
+      <div class="code-label">.env</div>
+      <pre><code>PROXY_1=http://user:<a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="b0c0d1c3c3f0c0c2dfc8c9819ed5c8d1ddc0dcd59ed3dfdd">[email&#160;protected]</a>:8080
+PROXY_2=http://proxy2.example.com:8080</code></pre>
+
+      <div class="code-label">crawl.json</div>
+      <pre><code><span class="c-key">"anti_bot"</span>: {
+  <span class="c-key">"rotate_user_agents"</span>: <span class="c-bool">true</span>,
+  <span class="c-key">"request_delay_jitter"</span>: <span class="c-bool">true</span>,
+  <span class="c-key">"proxy"</span>: {
+    <span class="c-key">"enabled"</span>: <span class="c-bool">true</span>,
+    <span class="c-key">"key_rotation"</span>: <span class="c-str">"random"</span>,
+    <span class="c-key">"urls"</span>: [<span class="c-str">"$PROXY_1"</span>, <span class="c-str">"$PROXY_2"</span>]
+  }
+}</code></pre>
+
+      <div class="callout info">
+        <span class="callout-icon">ℹ</span>
+        <p>For testing, <a href="https://webshare.io" target="_blank">Webshare</a> offers 10 free proxies. Set authentication to IP-based (no username/password needed) and format URLs as <code>http://host:port</code>.</p>
+      </div>
+    </div>
+
+    <hr>
+
+    <!-- Layer 3 -->
+    <div class="doc-section" id="layer3">
+      <div class="section-eyebrow">Configuration</div>
+      <h2>Layer 3 - Headless Browser</h2>
+      <p>Layer 3 is used automatically when Layers 1, 2, and 2.5 all fail to return meaningful content. It runs a real browser to fully render the page.</p>
+
+      <h3>Option A: Local Chrome (automatic)</h3>
+      <p>If Chrome or Chromium is installed on your machine, PhantomCrawl detects it automatically and uses <strong>go-rod</strong> to control it. No configuration needed.</p>
+
+      <div class="code-label">terminal - check if Chrome is detected</div>
+      <pre><code><span class="c-cmd">phantomcrawl start</span>
+<span class="c-comment"># You will see:</span>
+<span class="c-success">✓ Chrome detected. Using go-rod for Layer 3.</span></code></pre>
+
+      <h3>Option B: Browserless (cloud Chrome)</h3>
+      <p>If Chrome is not installed (common on servers and mobile), you can use <a href="https://browserless.io" target="_blank">Browserless</a> - a cloud Chrome service. Free tier available.</p>
+
+      <div class="code-label">.env</div>
+      <pre><code>BROWSERLESS_KEY=your_key_here</code></pre>
+
+      <div class="code-label">crawl.json</div>
+      <pre><code><span class="c-key">"layer3"</span>: {
+  <span class="c-key">"key_rotation"</span>: <span class="c-str">"random"</span>,
+  <span class="c-key">"keys"</span>: [<span class="c-str">"$BROWSERLESS_KEY"</span>]
+}</code></pre>
+
+      <div class="callout warning">
+        <span class="callout-icon">⚠</span>
+        <p>If neither Chrome nor Browserless keys are configured, Layer 3 is unavailable. PhantomCrawl will still work via Layers 1 and 2, which cover the vast majority of the web.</p>
+      </div>
+    </div>
+
+    <hr>
+
+    <!-- Environment variables -->
+    <div class="doc-section" id="env">
+      <div class="section-eyebrow">Configuration</div>
+      <h2>Environment Variables</h2>
+      <p>Never put API keys directly in <code>crawl.json</code>. Use a <code>.env</code> file instead and reference variables with <code>$VAR_NAME</code> in your config.</p>
+
+      <div class="code-label">.env</div>
+      <pre><code><span class="c-comment"># AI keys</span>
+GROQ_KEY_1=gsk_abc123...
+GROQ_KEY_2=gsk_def456...
+
+<span class="c-comment"># Browser</span>
+BROWSERLESS_KEY=your_browserless_key
+
+<span class="c-comment"># Proxies</span>
+PROXY_1=http://host:port
+PROXY_2=http://user:pass@host:port</code></pre>
+
+      <div class="callout warning">
+        <span class="callout-icon">⚠</span>
+        <p>Add <code>.env</code> and <code>crawl.json</code> to your <code>.gitignore</code> so you never accidentally commit API keys.</p>
+      </div>
+
+      <div class="code-label">.gitignore</div>
+      <pre><code>.env
+crawl.json
+urls.txt
+scraped/</code></pre>
+    </div>
+
+    <hr>
+
+    <!-- Commands -->
+    <div class="doc-section" id="commands">
+      <div class="section-eyebrow">Reference</div>
+      <h2>Commands</h2>
+
+      <div class="cmd-grid">
+        <div class="cmd-card">
+          <span class="cmd-name">phantomcrawl init</span>
+          <span class="cmd-desc">Generate a <code>crawl.json</code> template in the current directory. Run this first in a new project folder.</span>
+        </div>
+        <div class="cmd-card">
+          <span class="cmd-name">phantomcrawl start</span>
+          <span class="cmd-desc">Start crawling based on your <code>crawl.json</code> and <code>urls.txt</code>. Automatically resumes if a previous crawl was interrupted.</span>
+        </div>
+        <div class="cmd-card">
+          <span class="cmd-name">phantomcrawl reset</span>
+          <span class="cmd-desc">Wipe the crawl state database so the next <code>start</code> treats all URLs as fresh. Does not delete your scraped data files.</span>
+        </div>
+        <div class="cmd-card">
+          <span class="cmd-name">phantomcrawl stats</span>
+          <span class="cmd-desc">Show a detailed breakdown of all crawled URLs with timestamps, layer used, clean status, and any failures. Useful for checking what is pending after a quota hit.</span>
+        </div>
+      </div>
+
+      <h3>Resume behavior</h3>
+      <p>PhantomCrawl tracks every crawled URL in a local SQLite database at <code>~/.phantomcrawl/state.db</code>. If a crawl is interrupted - whether by a network error, token quota, or manual stop - you can resume exactly where you left off by running <code>phantomcrawl start</code> again without resetting. Already-crawled URLs are skipped. Pending AI cleans are retried.</p>
+    </div>
+
+    <hr>
+
+    <!-- Output format -->
+    <div class="doc-section" id="output">
+      <div class="section-eyebrow">Reference</div>
+      <h2>Output Format</h2>
+      <p>Each crawled URL creates a folder under your output directory. The folder name is derived from the page title or URL slug.</p>
+
+      <pre><code>~/phantomcrawl/scraped/
+  cloudflare.com/
+    cloudflare/
+      raw.json      <span class="c-comment"># Full extracted data + raw HTML</span>
+      cleaned.json  <span class="c-comment"># AI-cleaned text + structured data</span>
+    en-gb/
+      raw.json
+      cleaned.json</code></pre>
+
+      <h3>raw.json</h3>
+      <p>Contains everything extracted from the page before AI processing.</p>
+      <pre><code>{
+  <span class="c-key">"url"</span>: <span class="c-str">"https://cloudflare.com"</span>,
+  <span class="c-key">"title"</span>: <span class="c-str">"Cloudflare - The Web Performance & Security Company"</span>,
+  <span class="c-key">"content"</span>: <span class="c-str">"Extracted text content..."</span>,
+  <span class="c-key">"links"</span>: [<span class="c-str">"https://cloudflare.com/products"</span>, <span class="c-str">"..."</span>],
+  <span class="c-key">"images"</span>: [<span class="c-str">"https://cloudflare.com/img/logo.svg"</span>],
+  <span class="c-key">"documents"</span>: [],
+  <span class="c-key">"emails"</span>: [],
+  <span class="c-key">"metadata"</span>: { <span class="c-key">"description"</span>: <span class="c-str">"..."</span>, <span class="c-key">"og:image"</span>: <span class="c-str">"..."</span> },
+  <span class="c-key">"layer_used"</span>: <span class="c-str">"layer1"</span>,
+  <span class="c-key">"crawled_at"</span>: <span class="c-str">"2026-03-14T..."</span>,
+  <span class="c-key">"raw"</span>: <span class="c-str">"&lt;!DOCTYPE html&gt;..."</span>
+}</code></pre>
+
+      <h3>cleaned.json</h3>
+      <p>AI-processed version with clean text and all structured data included.</p>
+      <pre><code>{
+  <span class="c-key">"url"</span>: <span class="c-str">"https://cloudflare.com"</span>,
+  <span class="c-key">"title"</span>: <span class="c-str">"Cloudflare - The Web Performance & Security Company"</span>,
+  <span class="c-key">"cleaned"</span>: <span class="c-str">"Cloudflare is a global network...\nProducts: CDN, DDoS protection..."</span>,
+  <span class="c-key">"links"</span>: [<span class="c-str">"https://cloudflare.com/products"</span>, <span class="c-str">"..."</span>],
+  <span class="c-key">"images"</span>: [<span class="c-str">"https://cloudflare.com/img/logo.svg"</span>],
+  <span class="c-key">"metadata"</span>: { <span class="c-key">"description"</span>: <span class="c-str">"..."</span> },
+  <span class="c-key">"crawled_at"</span>: <span class="c-str">"2026-03-14T..."</span>
+}</code></pre>
+
+      <h3>Converting to other formats</h3>
+      <p>Output is JSON. Convert to any format using standard tools:</p>
+      <div class="code-label">python</div>
+      <pre><code>import json, csv
+
+with open('scraped/cloudflare.com/cloudflare/cleaned.json') as f:
+    data = json.load(f)
+
+print(data['cleaned'])   <span class="c-comment"># AI-cleaned text</span>
+print(data['links'])     <span class="c-comment"># All extracted links</span>
+print(data['metadata'])  <span class="c-comment"># Page metadata</span></code></pre>
+    </div>
+
+    <hr>
+
+
+    <hr>
+
+    <!-- PhantomClean Hero -->
+    <div class="doc-section" id="phantomclean">
+      <div class="section-eyebrow">Phantom Suite</div>
+      <h2>PhantomClean</h2>
+      <div class="hero-banner" style="margin-bottom:24px;">
+        <span class="hero-badge" style="background:var(--accent-dim);border-color:rgba(124,106,247,0.3);color:#a78bfa;">
+          <span style="width:6px;height:6px;border-radius:50%;background:#a78bfa;box-shadow:0 0 8px #a78bfa;animation:pulse 2s infinite"></span>
+          Companion Tool · v1.0.0 · BSL License
+        </span>
+        <h1 style="font-size:28px;">The cleaning half of the pipeline</h1>
+        <p style="font-size:15px;color:rgba(226,226,232,0.7);margin-bottom:0;">PhantomClean takes the raw scraped JSON from PhantomCrawl and runs it through a 4-layer cleaning pipeline — regex stripping, boilerplate detection, quality scoring, and a multi-provider AI cascade — producing clean, structured datasets ready for AI training or export.</p>
+      </div>
+
+      <p>While PhantomCrawl handles extraction, PhantomClean handles quality. It processes folders in configurable concurrent batches, watches for new files in real time as your scraper runs, and exports results in JSON, CSV, XML, TXT, or HTML.</p>
+
+      <div class="callout tip">
+        <span class="callout-icon">✦</span>
+        <p>Run PhantomCrawl and PhantomClean simultaneously in two terminals. PhantomClean watches the scraped folder and cleans files as soon as PhantomCrawl drops them. No waiting for the crawl to finish.</p>
+      </div>
+    </div>
+
+    <hr>
+
+    <!-- PhantomClean Installation -->
+    <div class="doc-section" id="clean-install">
+      <div class="section-eyebrow">PhantomClean</div>
+      <h2>Installation</h2>
+      <p>PhantomClean ships as a pre-built binary. Download for your platform from <a href="https://github.com/var-raphael/PhantomClean/releases" target="_blank">GitHub Releases</a>.</p>
+
+      <div class="platform-grid">
+        <a href="https://github.com/var-raphael/PhantomClean/releases/latest/download/phantomclean-linux-amd64" class="platform-card">
+          <span class="platform-icon">🐧</span>
+          <div><div class="platform-name">Linux (64-bit)</div><div class="platform-file">phantomclean-linux-amd64</div></div>
+          <span class="platform-arrow">↓</span>
+        </a>
+        <a href="https://github.com/var-raphael/PhantomClean/releases/latest/download/phantomclean-linux-arm64" class="platform-card">
+          <span class="platform-icon">📱</span>
+          <div><div class="platform-name">Linux ARM / Termux</div><div class="platform-file">phantomclean-linux-arm64</div></div>
+          <span class="platform-arrow">↓</span>
+        </a>
+        <a href="https://github.com/var-raphael/PhantomClean/releases/latest/download/phantomclean-darwin-arm64" class="platform-card">
+          <span class="platform-icon">🍎</span>
+          <div><div class="platform-name">macOS Apple Silicon</div><div class="platform-file">phantomclean-darwin-arm64</div></div>
+          <span class="platform-arrow">↓</span>
+        </a>
+        <a href="https://github.com/var-raphael/PhantomClean/releases/latest/download/phantomclean-darwin-amd64" class="platform-card">
+          <span class="platform-icon">🍎</span>
+          <div><div class="platform-name">macOS Intel</div><div class="platform-file">phantomclean-darwin-amd64</div></div>
+          <span class="platform-arrow">↓</span>
+        </a>
+        <a href="https://github.com/var-raphael/PhantomClean/releases/latest/download/phantomclean-windows-amd64.exe" class="platform-card">
+          <span class="platform-icon">🪟</span>
+          <div><div class="platform-name">Windows (64-bit)</div><div class="platform-file">phantomclean-windows-amd64.exe</div></div>
+          <span class="platform-arrow">↓</span>
+        </a>
+      </div>
+
+      <div class="code-label">terminal</div>
+      <pre><code><span class="c-comment"># Linux</span>
+<span class="c-cmd">chmod +x</span> phantomclean-linux-amd64
+<span class="c-cmd">sudo mv</span> phantomclean-linux-amd64 /usr/local/bin/phantomclean
+
+<span class="c-comment"># Termux (Android)</span>
+<span class="c-cmd">chmod +x</span> phantomclean-linux-arm64
+<span class="c-cmd">mv</span> phantomclean-linux-arm64 $PREFIX/bin/phantomclean
+
+<span class="c-comment"># macOS</span>
+<span class="c-cmd">chmod +x</span> phantomclean-darwin-arm64
+<span class="c-cmd">sudo mv</span> phantomclean-darwin-arm64 /usr/local/bin/phantomclean</code></pre>
+    </div>
+
+    <hr>
+
+    <!-- Input Format -->
+    <div class="doc-section" id="clean-input">
+      <div class="section-eyebrow">PhantomClean</div>
+      <h2>Input Format Requirements</h2>
+      <p>PhantomClean expects scraped data in a specific folder/file structure. PhantomCrawl produces this automatically — using any other scraper requires matching this format.</p>
+
+      <pre><code>scraped/
+  site-name/
+    page-title/
+      raw.json         <span class="c-comment"># required — full extracted data</span>
+      cleaned.json     <span class="c-comment"># optional — preferred over raw.json if present</span></code></pre>
+
+      <p>Each <code>raw.json</code> must contain at least one of these fields. PhantomClean checks them in this order:</p>
+
+      <div class="table-wrap"><table class="config-table">
+        <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>content</td><td>string</td><td>Plain text content — checked first. This is what PhantomCrawl puts extracted text into.</td></tr>
+          <tr><td>text</td><td>string</td><td>Fallback text field.</td></tr>
+          <tr><td>html</td><td>string</td><td>Raw HTML — last resort. PhantomClean will extract text from it.</td></tr>
+        </tbody>
+      </table></div>
+
+      <p>If none of <code>content</code>, <code>text</code>, or <code>html</code> are present, the file is skipped with reason <code>no text content found</code>.</p>
+
+      <p>These fields are optional but are preserved in the cleaned output when present:</p>
+
+      <div class="table-wrap"><table class="config-table">
+        <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>url</td><td>string</td><td>Page URL</td></tr>
+          <tr><td>title</td><td>string</td><td>Page title — trademark symbols and site suffixes are stripped automatically</td></tr>
+          <tr><td>links</td><td>array</td><td>Extracted links</td></tr>
+          <tr><td>images</td><td>array</td><td>Image URLs — CDN proxy wrappers are automatically unwrapped</td></tr>
+          <tr><td>emails</td><td>array</td><td>Extracted email addresses</td></tr>
+          <tr><td>phones</td><td>array</td><td>Extracted phone numbers</td></tr>
+          <tr><td>metadata.description</td><td>string</td><td>Page meta description</td></tr>
+          <tr><td>layer_used</td><td>string</td><td>Which PhantomCrawl layer extracted this page</td></tr>
+          <tr><td>crawled_at</td><td>string</td><td>ISO timestamp of when the page was crawled</td></tr>
+        </tbody>
+      </table></div>
+
+      <div class="callout warning">
+        <span class="callout-icon">⚠</span>
+        <p>PhantomClean is designed for <strong>PhantomCrawl output</strong>. Using a different scraper is supported as long as the JSON structure matches the format above. Mismatched field names mean PhantomClean either skips the file or produces empty output.</p>
+      </div>
+    </div>
+
+    <hr>
+
+    <!-- PhantomClean Configuration -->
+    <div class="doc-section" id="clean-config">
+      <div class="section-eyebrow">PhantomClean</div>
+      <h2>Configuration</h2>
+      <p>Run <code>phantomclean init</code> to generate a <code>cleaner.json</code> template. All settings live here.</p>
+
+      <div class="code-label">cleaner.json</div>
+      <pre><code>{
+  <span class="c-key">"concurrent_folders"</span>: <span class="c-num">3</span>,         <span class="c-comment">// folders processed concurrently per batch</span>
+  <span class="c-key">"folder_to_clean"</span>: <span class="c-str">"./scraped"</span>,  <span class="c-comment">// root scraped folder (PhantomCrawl output)</span>
+  <span class="c-key">"output_folder"</span>: <span class="c-str">"./organized"</span>,  <span class="c-comment">// where cleaned files are written</span>
+  <span class="c-key">"output_file_name"</span>: <span class="c-str">"organized"</span>, <span class="c-comment">// output filename without extension</span>
+  <span class="c-key">"export_format"</span>: [<span class="c-str">"json"</span>],       <span class="c-comment">// json, csv, xml, txt, html, all_formats</span>
+  <span class="c-key">"watch_mode"</span>: <span class="c-bool">true</span>,              <span class="c-comment">// keep running after initial scan</span>
+  <span class="c-key">"watch_debounce_seconds"</span>: <span class="c-num">2</span>,     <span class="c-comment">// seconds of silence before flushing new files</span>
+  <span class="c-key">"min_word_count"</span>: <span class="c-num">10</span>,            <span class="c-comment">// skip files below this word count</span>
+  <span class="c-key">"boilerplate_threshold"</span>: <span class="c-num">3</span>,      <span class="c-comment">// sentences seen this many times = boilerplate</span>
+  <span class="c-key">"quality_score_minimum"</span>: <span class="c-num">0.5</span>,    <span class="c-comment">// skip files scoring below this (0.0-1.0)</span>
+  <span class="c-key">"language"</span>: <span class="c-str">"en"</span>,               <span class="c-comment">// only keep english. use "all" to disable</span>
+  <span class="c-key">"content_type"</span>: <span class="c-str">"text"</span>,          <span class="c-comment">// text, code, or mixed</span>
+  <span class="c-key">"strip_nav_links"</span>: <span class="c-bool">true</span>,         <span class="c-comment">// remove navigation links from output</span>
+  <span class="c-key">"overwrite"</span>: <span class="c-bool">false</span>,             <span class="c-comment">// re-process already-cleaned files</span>
+  <span class="c-key">"resume"</span>: <span class="c-bool">true</span>,                 <span class="c-comment">// skip already-processed files on restart</span>
+  <span class="c-key">"omit_folders"</span>: [],              <span class="c-comment">// folder names to skip entirely</span>
+  <span class="c-key">"output"</span>: {
+    <span class="c-key">"zip_on_complete"</span>: <span class="c-bool">true</span>,
+    <span class="c-key">"zip_name"</span>: <span class="c-str">"dataset-{date}-{file_count}-files"</span>
+  }
+}</code></pre>
+
+      <div class="table-wrap"><table class="config-table">
+        <thead><tr><th>Field</th><th>Default</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>concurrent_folders</td><td>3</td><td>Number of folders processed concurrently within each batch. Tune based on your machine and API rate limits.</td></tr>
+          <tr><td>watch_mode</td><td>true</td><td>After the initial scan completes, keep running and process new files as they arrive.</td></tr>
+          <tr><td>watch_debounce_seconds</td><td>2</td><td>When new files arrive, wait this many seconds of silence before processing them as a batch. Handles bursts from the scraper gracefully.</td></tr>
+          <tr><td>boilerplate_threshold</td><td>3</td><td>A sentence seen across this many files is considered boilerplate and stripped. Lower = more aggressive.</td></tr>
+          <tr><td>quality_score_minimum</td><td>0.5</td><td>Files scoring below this are skipped. Score is based on word count, special char ratio, avg word length, and caps ratio.</td></tr>
+          <tr><td>content_type</td><td>text</td><td><code>text</code> strips everything aggressively. <code>code</code> preserves all syntax. <code>mixed</code> preserves code blocks while cleaning surrounding text.</td></tr>
+          <tr><td>language</td><td>en</td><td>Only keep files detected as English. Set to <code>all</code> to disable language filtering.</td></tr>
+          <tr><td>export_format</td><td>["json"]</td><td>Output formats. Supports <code>json</code>, <code>csv</code>, <code>xml</code>, <code>txt</code>, <code>html</code>, <code>all_formats</code>.</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <hr>
+
+    <!-- Cleaning Pipeline -->
+    <div class="doc-section" id="clean-pipeline">
+      <div class="section-eyebrow">PhantomClean</div>
+      <h2>Cleaning Pipeline</h2>
+      <p>Every file passes through 4 layers in sequence. A file is skipped if it fails the quality or word count threshold after Layer 3.</p>
+
+      <div class="layers-grid">
+        <div class="layer-card layer1">
+          <div><span class="layer-badge l1">Layer 1</span></div>
+          <div>
+            <div class="layer-name">Regex Stripping</div>
+            <p class="layer-desc">Applies all patterns from <code>regex.txt</code> to strip navigation text, legal boilerplate, social share prompts, ads, and timestamps. Also decodes HTML entities and unicode escapes, strips emojis, and removes non-text characters. Behaviour changes based on <code>content_type</code>: <code>code</code> preserves syntax, <code>mixed</code> preserves code blocks.</p>
+            <div class="layer-detail">Fully customisable via regex.txt. Add your own patterns.</div>
+          </div>
+        </div>
+        <div class="layer-card layer2">
+          <div><span class="layer-badge l2">Layer 2</span></div>
+          <div>
+            <div class="layer-name">Boilerplate Frequency Detection</div>
+            <p class="layer-desc">Tracks every sentence seen across all files. Sentences that appear in more than <code>boilerplate_threshold</code> files are considered boilerplate and removed — things like cookie consent text, footer slogans, or repeated CTAs that appear on every page of a site.</p>
+            <div class="layer-detail">Gets smarter as more files are processed — frequency builds up over the run.</div>
+          </div>
+        </div>
+        <div class="layer-card layer25">
+          <div><span class="layer-badge l25">Layer 3</span></div>
+          <div>
+            <div class="layer-name">Quality Scoring</div>
+            <p class="layer-desc">Scores content from 0.0 to 1.0 based on four signals: word count (below 50 words penalised), special character ratio (above 10% penalised), average word length (above 15 chars penalised), and uppercase ratio (above 50% penalised). Files below <code>quality_score_minimum</code> are skipped.</p>
+            <div class="layer-detail">Catches CAPTCHA pages, error pages, and content-free files before they waste AI tokens.</div>
+          </div>
+        </div>
+        <div class="layer-card layer3">
+          <div><span class="layer-badge l3">Layer 4</span></div>
+          <div>
+            <div class="layer-name">AI Cascade</div>
+            <p class="layer-desc">Sends content through a chain of AI providers in order (Groq → OpenAI → Anthropic by default). Each provider is retried up to <code>max_retries</code> times before trying the next. Large documents are automatically chunked at 2000 words so token limits are never hit. Falls back to rule-based output if all providers fail.</p>
+            <div class="layer-detail">Multi-provider cascade means one quota hit doesn't stop the whole run.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <hr>
+
+    <!-- PhantomClean AI -->
+    <div class="doc-section" id="clean-ai">
+      <div class="section-eyebrow">PhantomClean</div>
+      <h2>AI Cascade</h2>
+      <p>PhantomClean supports three AI providers in a cascade — it tries each in order and falls back to the next if one fails or hits a rate limit. If all fail, it falls back to rule-based output and marks the file as <code>rules-only</code> so you can retry with <code>phantomclean clean-ai</code> later.</p>
+
+      <div class="code-label">cleaner.json</div>
+      <pre><code><span class="c-key">"ai"</span>: {
+  <span class="c-key">"enabled"</span>: <span class="c-bool">true</span>,
+  <span class="c-key">"fallback_to_rules"</span>: <span class="c-bool">true</span>,      <span class="c-comment">// use rule output if all AI fails</span>
+  <span class="c-key">"only_if_no_cleaned"</span>: <span class="c-bool">false</span>,   <span class="c-comment">// skip AI if cleaned.json already exists</span>
+  <span class="c-key">"prompt_file"</span>: <span class="c-str">"prompt.txt"</span>,   <span class="c-comment">// path to your prompt file</span>
+  <span class="c-key">"rotate"</span>: <span class="c-str">"random"</span>,            <span class="c-comment">// random or sequential key rotation</span>
+  <span class="c-key">"timeout_seconds"</span>: <span class="c-num">15</span>,          <span class="c-comment">// per-request timeout</span>
+  <span class="c-key">"max_retries"</span>: <span class="c-num">2</span>,               <span class="c-comment">// retries per provider before trying next</span>
+  <span class="c-key">"providers"</span>: [
+    { <span class="c-key">"provider"</span>: <span class="c-str">"groq"</span>,      <span class="c-key">"model"</span>: <span class="c-str">"llama-3.3-70b-versatile"</span>, <span class="c-key">"keys"</span>: [<span class="c-str">"$GROQ_KEY_1"</span>] },
+    { <span class="c-key">"provider"</span>: <span class="c-str">"openai"</span>,    <span class="c-key">"model"</span>: <span class="c-str">"gpt-4o-mini"</span>,            <span class="c-key">"keys"</span>: [<span class="c-str">"$OPENAI_KEY_1"</span>] },
+    { <span class="c-key">"provider"</span>: <span class="c-str">"anthropic"</span>, <span class="c-key">"model"</span>: <span class="c-str">"claude-haiku-4-5-20251001"</span>, <span class="c-key">"keys"</span>: [<span class="c-str">"$ANTHROPIC_KEY_1"</span>] }
+  ]
+}</code></pre>
+
+      <div class="code-label">.env</div>
+      <pre><code>GROQ_KEY_1=gsk_your_key_here
+GROQ_KEY_2=gsk_another_key_here
+OPENAI_KEY_1=sk_your_key_here
+ANTHROPIC_KEY_1=your_key_here</code></pre>
+
+      <div class="callout info">
+        <span class="callout-icon">ℹ</span>
+        <p>Groq is recommended as the first provider — it's free (500k tokens/day per key), fast, and handles most documents well. Multiple Groq keys from different accounts are rotated automatically to spread token usage.</p>
+      </div>
+
+      <h3>Chunking</h3>
+      <p>Documents over 2000 words are automatically split into chunks before being sent to the AI. Each chunk is cleaned independently and the results are joined back together. This means even very large documents (10,000+ words) are handled without hitting token limits or timeouts.</p>
+    </div>
+
+    <hr>
+
+    <!-- PhantomClean Commands -->
+    <div class="doc-section" id="clean-commands">
+      <div class="section-eyebrow">PhantomClean</div>
+      <h2>Commands</h2>
+
+      <div class="cmd-grid">
+        <div class="cmd-card">
+          <span class="cmd-name">phantomclean init</span>
+          <span class="cmd-desc">Generate <code>cleaner.json</code>, <code>regex.txt</code>, <code>prompt.txt</code>, and <code>.env</code> template in the current directory.</span>
+        </div>
+        <div class="cmd-card">
+          <span class="cmd-name">phantomclean start</span>
+          <span class="cmd-desc">Full batch scan of the scraped folder, then watch mode for new files. Always starts fresh — clears any interrupted state first.</span>
+        </div>
+        <div class="cmd-card">
+          <span class="cmd-name">phantomclean resume</span>
+          <span class="cmd-desc">Resume an interrupted run. Skips already-cleaned files, retries pending and failed ones.</span>
+        </div>
+        <div class="cmd-card">
+          <span class="cmd-name">phantomclean clean-ai</span>
+          <span class="cmd-desc">Retry AI cleaning on files that only received rule-based cleaning — useful after a quota hit or provider failure.</span>
+        </div>
+        <div class="cmd-card">
+          <span class="cmd-name">phantomclean stats</span>
+          <span class="cmd-desc">Show a full breakdown — done, skipped, failed, pending, rules-only — with file paths, scores, word counts, and timestamps.</span>
+        </div>
+        <div class="cmd-card">
+          <span class="cmd-name">phantomclean reset</span>
+          <span class="cmd-desc">Wipe all state. The next <code>start</code> re-processes everything. Does not delete output files.</span>
+        </div>
+      </div>
+    </div>
+
+    <hr>
+
+    <!-- PhantomClean Output -->
+    <div class="doc-section" id="clean-output">
+      <div class="section-eyebrow">PhantomClean</div>
+      <h2>Output Format</h2>
+      <p>Cleaned files mirror the input folder structure under <code>output_folder</code>.</p>
+
+      <pre><code>organized/
+  site-name/
+    page-title/
+      organized.json   <span class="c-comment"># cleaned output</span>
+      organized.csv    <span class="c-comment"># if csv in export_format</span>
+      organized.txt    <span class="c-comment"># if txt in export_format</span></code></pre>
+
+      <h3>organized.json schema</h3>
+      <pre><code>{
+  <span class="c-key">"url"</span>: <span class="c-str">"https://example.com/page"</span>,
+  <span class="c-key">"title"</span>: <span class="c-str">"Page Title"</span>,
+  <span class="c-key">"content"</span>: <span class="c-str">"Cleaned text content..."</span>,
+  <span class="c-key">"word_count"</span>: <span class="c-num">1842</span>,
+  <span class="c-key">"quality_score"</span>: <span class="c-num">0.94</span>,
+  <span class="c-key">"language"</span>: <span class="c-str">"en"</span>,
+  <span class="c-key">"cleaned_at"</span>: <span class="c-str">"2026-03-18T12:00:00Z"</span>,
+  <span class="c-key">"ai_used"</span>: <span class="c-str">"groq/llama-3.3-70b-versatile"</span>,
+  <span class="c-key">"layer_used"</span>: <span class="c-str">"layer1"</span>,
+  <span class="c-key">"crawled_at"</span>: <span class="c-str">"2026-03-18T11:58:00Z"</span>,
+  <span class="c-key">"links"</span>: [<span class="c-str">"https://example.com/other"</span>],
+  <span class="c-key">"images"</span>: [<span class="c-str">"https://example.com/img.jpg"</span>],
+  <span class="c-key">"emails"</span>: [],
+  <span class="c-key">"phones"</span>: []
+}</code></pre>
+    </div>
+
+    <hr>
+
+    <!-- Combined Pipeline -->
+    <div class="doc-section" id="combined">
+      <div class="section-eyebrow">Phantom Suite</div>
+      <h2>Running the Full Pipeline</h2>
+      <p>PhantomCrawl and PhantomClean are designed to run simultaneously. Point PhantomClean at PhantomCrawl's output folder and both tools handle their half of the pipeline in real time.</p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <div class="step-title">Set up PhantomCrawl</div>
+            <pre><code><span class="c-cmd">phantomcrawl init</span>
+<span class="c-comment"># Edit crawl.json — set output to ./scraped</span>
+<span class="c-comment"># Add URLs to urls.txt</span></code></pre>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <div class="step-title">Set up PhantomClean</div>
+            <pre><code><span class="c-cmd">phantomclean init</span>
+<span class="c-comment"># Edit cleaner.json — set folder_to_clean to ./scraped</span>
+<span class="c-comment"># Add AI keys to .env</span></code></pre>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <div class="step-title">Run both simultaneously</div>
+            <pre><code><span class="c-comment"># Terminal 1</span>
+<span class="c-cmd">phantomcrawl start</span>
+
+<span class="c-comment"># Terminal 2</span>
+<span class="c-cmd">phantomclean start</span></code></pre>
+            <p style="margin-top:8px;">PhantomClean watches the scraped folder with a debounce buffer. As PhantomCrawl drops new folders, PhantomClean picks them up, batches them, and cleans them automatically.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <div class="step-body">
+            <div class="step-title">Retry AI on quota hits</div>
+            <pre><code><span class="c-comment"># After the crawl is done, retry any rules-only files</span>
+<span class="c-cmd">phantomclean clean-ai</span></code></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout tip">
+        <span class="callout-icon">✦</span>
+        <p>PhantomClean prefers <code>cleaned.json</code> over <code>raw.json</code> when both exist. If PhantomCrawl already AI-cleaned a page, PhantomClean uses that output and skips redundant AI processing.</p>
+      </div>
+    </div>
+
+    <!-- Contributing -->
+    <div class="doc-section" id="contributing">
+      <div class="section-eyebrow">Open Source</div>
+      <h2>Contributing</h2>
+      <p>PhantomCrawl is open source under the BSL license - free for personal and non-commercial use. Contributions are welcome.</p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <div class="step-title">Fork the repo</div>
+            <pre><code><span class="c-cmd">git clone</span> https://github.com/var-raphael/PhantomCrawl.git
+<span class="c-cmd">cd</span> PhantomCrawl</code></pre>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <div class="step-title">Build and test</div>
+            <pre><code><span class="c-cmd">go build</span> ./...
+<span class="c-cmd">go run</span> main.go init
+<span class="c-cmd">go run</span> main.go start</code></pre>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <div class="step-title">Open a pull request</div>
+            <p>Submit your changes at <a href="https://github.com/var-raphael/PhantomCrawl" target="_blank">github.com/var-raphael/PhantomCrawl</a>.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout info">
+        <span class="callout-icon">ℹ</span>
+        <p>Built by <strong>Raphael Samuel</strong>, 18, Lagos, Nigeria. Self-taught. Started coding on a phone. <a href="https://var-raphael.vercel.app" target="_blank">Portfolio</a> · <a href="https://github.com/var-raphael" target="_blank">GitHub</a></p>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Footer -->
+<footer class="doc-footer">
+  <p>© 2026 Phantom Suite · PhantomCrawl + PhantomClean · Built by Raphael Samuel</p>
+  <p>
+    <a href="https://github.com/var-raphael/PhantomCrawl" target="_blank" style="color:var(--text-dim);margin-right:16px;">PhantomCrawl</a>
+    <a href="https://github.com/var-raphael/PhantomClean" target="_blank" style="color:var(--text-dim);margin-right:16px;">PhantomClean</a>
+    <a href="https://github.com/var-raphael/PhantomCrawl/releases" target="_blank" style="color:var(--text-dim);margin-right:16px;">Releases</a>
+    <a href="https://var-raphael.vercel.app" target="_blank" style="color:var(--text-dim);">Portfolio</a>
+  </p>
+</footer>
+
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+  function setActive(el) {
+    document.querySelectorAll('.sidebar-link').forEach(l => l.classList.remove('active'));
+    el.classList.add('active');
+    // close mobile sidebar
+    document.getElementById('sidebar').classList.remove('open');
+  }
+
+  function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('open');
+  }
+
+  // Auto-highlight active section on scroll
+  const sections = document.querySelectorAll('.doc-section[id], .hero-banner[id]');
+  const links = document.querySelectorAll('.sidebar-link');
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const id = entry.target.id;
+        links.forEach(l => {
+          l.classList.remove('active');
+          if (l.getAttribute('href') === '#' + id) l.classList.add('active');
+        });
+      }
+    });
+  }, { threshold: 0.3, rootMargin: '-56px 0px -60% 0px' });
+
+  sections.forEach(s => observer.observe(s));
+</script>
+</body>
+</html>
